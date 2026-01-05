@@ -19,7 +19,7 @@ Example for Minecraft 1.21.10:
 Download the jar files:
 1. Visit https://papermc.io
 2. Download the appropriate server JARs
-3. Replace the existing files:
+3. Place the files in the correct folders:
     - `velocity.jar` in the Velocity folder
     - `paper.jar` in the Lobby and Games folders
 
