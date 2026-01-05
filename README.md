@@ -16,7 +16,7 @@ Update them to match your Java installation path.
 Example for Minecraft 1.21.10:
     jdk21.0.9_10\bin\java.exe
 
-If you are using a different Minecraft version:
+Download the jar files:
 1. Visit https://papermc.io
 2. Download the appropriate server JARs
 3. Replace the existing files:
