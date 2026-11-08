@@ -1,115 +1,60 @@
-# MinecraftVelocityProxyNetwork
+# Minecraft Velocity Proxy Network
 
-Create a web of interconnected Minecraft servers that allows players to
-seamlessly switch between servers using in-game commands via a Velocity proxy.
+A setup for linking several Minecraft servers behind one [Velocity](https://papermc.io/software/velocity) proxy, so players join one address and move between servers with `/server <name>`.
 
-------------------------------------------------------------
-Step 1: Java & Server Setup
-------------------------------------------------------------
+```
+                 players
+                    │  :25565 (the only forwarded port)
+              ┌─────▼─────┐
+              │ Velocity  │  proxy, modern forwarding
+              └──┬─────┬──┘
+     127.0.0.1:25566   127.0.0.1:25567
+          ┌──────▼┐   ┌▼──────┐
+          │ Lobby │   │ Games │  Paper servers
+          └───────┘   └───────┘
+```
 
-Edit the `start.bat` files in all folders:
-    - Games
-    - Lobby
-    - Velocity
+The backend servers only listen on localhost, and Velocity forwards each player's identity to them with a shared secret. So only the proxy is exposed to the internet, which is how production server networks are usually set up. The Games server is where [PleiadesPVP](https://github.com/chillinturt/PleiadesPVP) runs.
 
-Update them to match your Java installation path.
-Example for Minecraft 1.21.10:
-    jdk21.0.9_10\bin\java.exe
+## Setup
 
-Download the jar files:
-1. Visit https://papermc.io
-2. Download the appropriate server JARs
-3. Place the files in the correct folders:
-    - `velocity.jar` in the Velocity folder
-    - `paper.jar` in the Lobby and Games folders
+Written for Minecraft 1.21.10 and Java 21.
 
-------------------------------------------------------------
-Step 2: Velocity Configuration
-------------------------------------------------------------
+### 1. Java and server jars
 
-1. Open the `Velocity` folder
-2. Run `start.bat` once to generate configuration files
-3. Open `velocity.toml`
+Edit the `start.bat` in each folder (`Velocity`, `Lobby`, `Games`) to point at your Java install, for example `jdk21.0.9_10\bin\java.exe`.
 
-Update the following:
+Download the jars from [papermc.io](https://papermc.io) and put `velocity.jar` in `Velocity`, and `paper.jar` in `Lobby` and `Games`.
 
-- Set player forwarding mode:
-    player-info-forwarding-mode = "modern"
-  (Refer to comments in the file if using a different Minecraft version)
+### 2. Velocity
 
-- Under `[servers]`:
-    - Delete `minigames`
-    - Rename `factions` to `games`
-    - Set ports:
-        lobby  = "127.0.0.1:25566"
-        games  = "127.0.0.1:25567"
+1. Run `Velocity/start.bat` once to generate the config files.
+2. In `velocity.toml`:
+   - Set `player-info-forwarding-mode = "modern"`.
+   - Under `[servers]`, delete `minigames`, rename `factions` to `games`, and set:
+     ```toml
+     lobby = "127.0.0.1:25566"
+     games = "127.0.0.1:25567"
+     ```
+     Add more servers on new ports the same way.
+   - Delete every entry under `[forced-hosts]`.
+3. Copy the contents of `forwarding.secret` for the next step.
 
-  (Additional servers can be added using new ports as needed)
+### 3. Lobby
 
-- Under `[forced-hosts]`:
-    - Delete all existing entries
+1. Run `Lobby/start.bat`, set `eula=true` in `eula.txt`, and restart.
+2. In `server.properties`, set `online-mode=false` and `server-port=25566`. (The proxy handles authentication.)
+3. In `config/paper-global.yml`, under `velocity:`:
+   ```yaml
+   enabled: true
+   online-mode: true
+   secret: "PASTE_FORWARDING_SECRET_HERE"
+   ```
 
-4. Open `forwarding.secret`
-5. Copy the contents and save them for later use
+### 4. Games
 
-------------------------------------------------------------
-Step 3: Lobby Server Configuration
-------------------------------------------------------------
+Copy the contents of `Lobby` into `Games`, then set `server-port=25567` in its `server.properties`.
 
-1. Open the `Lobby` folder
-2. Run `start.bat`
-3. Open `eula.txt` and set:
-    eula=true
-4. Save and restart the server to generate files
+### 5. Run it
 
-5. Open `server.properties` and set:
-    online-mode=false
-    server-port=25566
-
-6. Open:
-    config/paper-global.yml
-
-Find the `velocity:` section and set:
-    enabled: true
-    online-mode: true
-    secret: "PASTE_FORWARDING_SECRET_HERE"
-
-------------------------------------------------------------
-Step 4: Games Server Setup
-------------------------------------------------------------
-
-1. Copy the contents of the `Lobby` folder
-2. Paste them into the `Games` folder
-3. Open `server.properties` in `Games`
-4. Change:
-    server-port=25567
-
-------------------------------------------------------------
-Step 5: Run the Network
-------------------------------------------------------------
-
-1. Run `start.bat` in each folder:
-    - Velocity
-    - Lobby
-    - Games
-
-2. Open Minecraft 1.21.10
-3. Join the server using the Velocity port
-   (Common choice: 25565)
-
-You will be automatically redirected to the Lobby server.
-
-Use the command:
-    /server X
-
-to join another server (e.g., `/server games`).
-
-------------------------------------------------------------
-Networking Notes
-------------------------------------------------------------
-
-- Only the Velocity port needs to be port forwarded
-- Backend servers (Lobby, Games) do NOT require port forwarding
-- This setup improves security and mirrors production proxy architectures
-
-You now have a fully functional local Minecraft server network.
+Run `start.bat` in `Velocity`, `Lobby` and `Games`, then join on the Velocity port (usually 25565). You'll land in the lobby. Use `/server games` to switch.
